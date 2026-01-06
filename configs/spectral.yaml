@@ -1,0 +1,29 @@
+# Spectral Configuration
+# Focus on frequency domain features
+
+signature:
+  statistical:
+    enabled: true
+    features:
+      - mean
+      - std
+  
+  gradient:
+    enabled: false
+  
+  spectral:
+    enabled: true
+    features:
+      - power_low
+      - power_mid
+      - power_high
+      - spectral_slope
+      - peak_freq
+      - spectral_entropy
+  
+  decomposition:
+    enabled: false
+
+normalize: true
+space: cosinesimil
+

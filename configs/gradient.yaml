@@ -1,0 +1,29 @@
+# Gradient Configuration
+# Focus on spatial derivatives and curvature
+
+signature:
+  statistical:
+    enabled: true
+    features:
+      - mean
+      - std
+  
+  gradient:
+    enabled: true
+    features:
+      - grad_mean
+      - grad_std
+      - grad_max
+      - laplacian_mean
+      - laplacian_std
+      - direction_entropy
+  
+  spectral:
+    enabled: false
+  
+  decomposition:
+    enabled: false
+
+normalize: true
+space: cosinesimil
+
