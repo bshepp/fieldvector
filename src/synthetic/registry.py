@@ -5,6 +5,7 @@ Provides a decorator-based registration system for synthetic field generators.
 Each generator returns a 2D numpy array of shape (size, size).
 """
 
+import inspect
 from dataclasses import dataclass, field
 from typing import Dict, Callable, Any
 import numpy as np
@@ -44,6 +45,10 @@ def generate(name, **kwargs):
         )
     info = GENERATOR_REGISTRY[name]
     params = {**info.default_params, **kwargs}
+    # Only pass params the function actually accepts
+    sig = inspect.signature(info.func)
+    accepted = set(sig.parameters.keys())
+    params = {k: v for k, v in params.items() if k in accepted}
     return info.func(**params)
 
 
