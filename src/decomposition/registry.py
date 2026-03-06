@@ -50,9 +50,9 @@ def register_decomposition(
             preserves='smooth regions',
             destroys='all high-frequency equally'
         )
-        def decompose_gaussian(dem, sigma=10):
-            trend = gaussian_filter(dem, sigma=sigma)
-            residual = dem - trend
+        def decompose_gaussian(field, sigma=10):
+            trend = gaussian_filter(field, sigma=sigma)
+            residual = field - trend
             return trend, residual
     """
     def decorator(func: Callable) -> Callable:
@@ -86,15 +86,15 @@ def list_decompositions() -> List[str]:
 
 def run_decomposition(
     name: str,
-    dem: np.ndarray,
+    field: np.ndarray,
     params: Optional[Dict[str, Any]] = None
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Run a decomposition method on a DEM.
-    
+    Run a decomposition method on a 2D field.
+
     Args:
         name: Method name
-        dem: Input DEM array
+        field: Input 2D field array
         params: Optional parameter overrides
         
     Returns:
@@ -107,7 +107,7 @@ def run_decomposition(
     if params:
         run_params.update(params)
     
-    return method.func(dem, **run_params)
+    return method.func(field, **run_params)
 
 
 def get_all_methods_info() -> Dict[str, Dict[str, Any]]:

@@ -7,7 +7,7 @@ import sys
 
 def cmd_build(args):
     from src.utils.io import load_field, get_field_info
-    from src.tiling import tile_dem, patches_to_metadata
+    from src.tiling import tile_field, patches_to_metadata
     from src.embedding import compute_embeddings_batch_from_config
     from src.index import build_index
     from src.config import get_preset, load_config, validate_config
@@ -29,7 +29,7 @@ def cmd_build(args):
         sys.exit(1)
     
     print(f"Tiling with patch_size={args.patch_size}")
-    patches = tile_dem(data, patch_size=args.patch_size)
+    patches = tile_field(data, patch_size=args.patch_size)
     print(f"  Generated {len(patches)} patches")
     
     print("Computing embeddings...")
@@ -50,10 +50,10 @@ def cmd_build(args):
 
 
 def cmd_query(args):
-    from src.index import TerrainIndex
+    from src.index import FieldIndex
     
     print(f"Loading index: {args.input}")
-    index = TerrainIndex.load(args.input)
+    index = FieldIndex.load(args.input)
     stats = index.get_stats()
     print(f"  Patches: {stats['n_patches']}, Dim: {stats['embedding_dim']}")
     
@@ -65,8 +65,8 @@ def cmd_query(args):
 
 
 def cmd_info(args):
-    from src.index import TerrainIndex
-    index = TerrainIndex.load(args.input)
+    from src.index import FieldIndex
+    index = FieldIndex.load(args.input)
     stats = index.get_stats()
     print(f"Index: {args.input}")
     print(f"  Patches: {stats['n_patches']}")

@@ -12,9 +12,9 @@ state = AppState()
 def load_handler(path: str):
     if not path:
         return None, "Enter a path"
-    msg = state.load_dem_file(path)
-    if state.dem is not None:
-        img = create_hillshade_image(state.dem)
+    msg = state.load_field_file(path)
+    if state.field_data is not None:
+        img = create_hillshade_image(state.field_data)
         return img, msg
     return None, msg
 
@@ -29,9 +29,9 @@ def query_handler(patch_id: int, k: int):
     if state.index is None:
         return None, "Load or build index first"
     msg = state.query_by_id(patch_id, k)
-    if state.last_results and state.dem is not None:
+    if state.last_results and state.field_data is not None:
         gallery = create_results_gallery(
-            state.dem, state.last_results, state.patch_size,
+            state.field_data, state.last_results, state.patch_size,
             state.last_query_id, state.index.metadata.get(state.last_query_id)
         )
         return gallery, msg

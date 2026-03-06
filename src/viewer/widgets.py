@@ -10,15 +10,15 @@ from magicgui import magicgui
 from magicgui.widgets import Container, PushButton, Label, SpinBox, FloatSlider, CheckBox, ComboBox
 
 if TYPE_CHECKING:
-    from src.viewer.app import TerrainViewer
+    from src.viewer.app import FieldViewer
 
 
-def create_control_widget(viewer: 'TerrainViewer') -> Container:
+def create_control_widget(viewer: 'FieldViewer') -> Container:
     """
     Create the main control widget for the similarity viewer.
     
     Args:
-        viewer: TerrainViewer instance to control
+        viewer: FieldViewer instance to control
         
     Returns:
         magicgui Container with all controls
@@ -119,7 +119,7 @@ def create_control_widget(viewer: 'TerrainViewer') -> Container:
     # Info section
     info_label = Label(value="─── Info ───")
     
-    status_label = Label(value="Click on terrain to query")
+    status_label = Label(value="Click on field to query")
     
     # Update status when query happens
     original_query = viewer.query_by_id
@@ -133,7 +133,7 @@ def create_control_widget(viewer: 'TerrainViewer') -> Container:
     
     # Help text
     help_label = Label(
-        value="Tip: Click terrain to query\nGreen = query, Orange = similar"
+        value="Tip: Click field to query\nGreen = query, Orange = similar"
     )
     
     # Build container
@@ -162,14 +162,14 @@ def create_control_widget(viewer: 'TerrainViewer') -> Container:
 
 
 def create_signature_selector(
-    viewer: 'TerrainViewer',
+    viewer: 'FieldViewer',
     presets: list
 ) -> ComboBox:
     """
     Create a signature preset selector.
     
     Args:
-        viewer: TerrainViewer instance
+        viewer: FieldViewer instance
         presets: List of preset names
         
     Returns:

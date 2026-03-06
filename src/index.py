@@ -1,7 +1,7 @@
 """
 HNSW Index Module
 
-Build and query terrain similarity index using Hierarchical Navigable Small World graphs.
+Build and query field similarity index using Hierarchical Navigable Small World graphs.
 Uses nmslib for HNSW implementation.
 """
 
@@ -12,13 +12,13 @@ from pathlib import Path
 import pickle
 
 
-class TerrainIndex:
+class FieldIndex:
     """
-    HNSW-based index for terrain patch similarity search.
-    
-    Wraps nmslib with terrain-specific metadata handling.
+    HNSW-based index for 2D field patch similarity search.
+
+    Wraps nmslib with field-specific metadata handling.
     """
-    
+
     def __init__(
         self,
         dim: int,
@@ -27,8 +27,8 @@ class TerrainIndex:
         ef_construction: int = 200
     ):
         """
-        Initialize terrain index.
-        
+        Initialize field index.
+
         Args:
             dim: Embedding dimension
             space: Distance metric ('cosinesimil', 'l2', 'l1')
@@ -182,15 +182,15 @@ class TerrainIndex:
             pickle.dump(data, f)
     
     @classmethod
-    def load(cls, path: str) -> 'TerrainIndex':
+    def load(cls, path: str) -> 'FieldIndex':
         """
         Load index from disk.
-        
+
         Args:
             path: Path to index (with or without extension)
-            
+
         Returns:
-            Loaded TerrainIndex
+            Loaded FieldIndex
         """
         path = Path(path)
         if path.suffix:
@@ -240,10 +240,10 @@ def build_index(
     M: int = 16,
     ef_construction: int = 200,
     normalize: bool = True
-) -> TerrainIndex:
+) -> FieldIndex:
     """
-    Convenience function to build a terrain index.
-    
+    Convenience function to build a field index.
+
     Args:
         embeddings: 2D array of embeddings
         metadata: Patch metadata dictionary
@@ -251,13 +251,17 @@ def build_index(
         M: HNSW connections parameter
         ef_construction: Construction accuracy parameter
         normalize: Apply normalization
-        
+
     Returns:
-        Built TerrainIndex
+        Built FieldIndex
     """
     dim = embeddings.shape[1] if len(embeddings.shape) > 1 else 0
-    
-    index = TerrainIndex(dim=dim, space=space, M=M, ef_construction=ef_construction)
+
+    index = FieldIndex(dim=dim, space=space, M=M, ef_construction=ef_construction)
     index.build(embeddings, metadata, normalize=normalize)
-    
+
     return index
+
+
+# Backwards-compat alias
+TerrainIndex = FieldIndex

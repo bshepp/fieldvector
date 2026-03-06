@@ -1,4 +1,4 @@
-"""UI components for terravector Gradio application."""
+"""UI components for FieldVector Gradio application."""
 
 from .state import AppState
 from .components import (

@@ -1,7 +1,7 @@
 """
 Core Decomposition Methods for terravector
 
-Standalone implementations of signal decomposition methods for DEM analysis.
+Standalone implementations of signal decomposition methods for 2D field analysis.
 Ported from DIVERGE/RESIDUALS project.
 
 Methods:
@@ -57,28 +57,28 @@ def _register(name: str, default_params: Dict[str, Any]):
 # =============================================================================
 
 @_register('gaussian', {'sigma': 10})
-def decompose_gaussian(dem: np.ndarray, sigma: float = 10) -> Tuple[np.ndarray, np.ndarray]:
+def decompose_gaussian(field: np.ndarray, sigma: float = 10) -> Tuple[np.ndarray, np.ndarray]:
     """
     Gaussian low-pass filtering for trend extraction.
     
     Simple and fast baseline method. Treats all directions equally.
     
     Args:
-        dem: Input DEM array
+        field: Input 2D field array
         sigma: Standard deviation of Gaussian kernel
         
     Returns:
         Tuple of (trend, residual)
     """
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
-    trend = gaussian_filter(dem_filled, sigma=sigma)
-    residual = dem_filled - trend
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
+    trend = gaussian_filter(field_filled, sigma=sigma)
+    residual = field_filled - trend
     return trend, residual
 
 
 @_register('bilateral', {'d': 9, 'sigma_color': 75, 'sigma_space': 75})
 def decompose_bilateral(
-    dem: np.ndarray,
+    field: np.ndarray,
     d: int = 9,
     sigma_color: float = 75,
     sigma_space: float = 75
@@ -89,7 +89,7 @@ def decompose_bilateral(
     Smooths while preserving edges. Good for roads, walls, embankments.
     
     Args:
-        dem: Input DEM array
+        field: Input 2D field array
         d: Diameter of pixel neighborhood
         sigma_color: Filter sigma in color space
         sigma_space: Filter sigma in coordinate space
@@ -97,18 +97,18 @@ def decompose_bilateral(
     Returns:
         Tuple of (trend, residual)
     """
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
     # Normalize to 0-255 range for cv2
-    dem_min, dem_max = dem_filled.min(), dem_filled.max()
-    dem_range = dem_max - dem_min
-    if dem_range == 0:
-        dem_range = 1
+    field_min, field_max = field_filled.min(), field_filled.max()
+    field_range = field_max - field_min
+    if field_range == 0:
+        field_range = 1
     
-    dem_norm = ((dem_filled - dem_min) / dem_range * 255).astype(np.float32)
-    trend_norm = cv2.bilateralFilter(dem_norm, d, sigma_color, sigma_space)
-    trend = trend_norm / 255 * dem_range + dem_min
-    residual = dem_filled - trend
+    field_norm = ((field_filled - field_min) / field_range * 255).astype(np.float32)
+    trend_norm = cv2.bilateralFilter(field_norm, d, sigma_color, sigma_space)
+    trend = trend_norm / 255 * field_range + field_min
+    residual = field_filled - trend
     
     return trend, residual
 
@@ -119,7 +119,7 @@ def decompose_bilateral(
 
 @_register('wavelet_dwt', {'wavelet': 'db4', 'level': 3})
 def decompose_wavelet_dwt(
-    dem: np.ndarray,
+    field: np.ndarray,
     wavelet: str = 'db4',
     level: int = 3
 ) -> Tuple[np.ndarray, np.ndarray]:
@@ -129,17 +129,17 @@ def decompose_wavelet_dwt(
     Separates into approximation (trend) and detail (residual) coefficients.
     
     Args:
-        dem: Input DEM array
+        field: Input 2D field array
         wavelet: Wavelet type (e.g., 'haar', 'db4', 'sym4')
         level: Decomposition level
         
     Returns:
         Tuple of (trend, residual)
     """
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
     # Perform 2D DWT
-    coeffs = pywt.wavedec2(dem_filled, wavelet, level=level)
+    coeffs = pywt.wavedec2(field_filled, wavelet, level=level)
     
     # Trend = approximation coefficients only
     trend_coeffs = [coeffs[0]] + [
@@ -155,8 +155,8 @@ def decompose_wavelet_dwt(
     residual = pywt.waverec2(residual_coeffs, wavelet)
     
     # Trim to original size
-    trend = trend[:dem.shape[0], :dem.shape[1]]
-    residual = residual[:dem.shape[0], :dem.shape[1]]
+    trend = trend[:field.shape[0], :field.shape[1]]
+    residual = residual[:field.shape[0], :field.shape[1]]
     
     return trend, residual
 
@@ -167,7 +167,7 @@ def decompose_wavelet_dwt(
 
 @_register('morphological', {'operation': 'opening', 'size': 10})
 def decompose_morphological(
-    dem: np.ndarray,
+    field: np.ndarray,
     operation: str = 'opening',
     size: int = 10
 ) -> Tuple[np.ndarray, np.ndarray]:
@@ -178,32 +178,32 @@ def decompose_morphological(
     Closing removes dark features smaller than the element.
     
     Args:
-        dem: Input DEM array
+        field: Input 2D field array
         operation: 'opening', 'closing', or 'average'
         size: Radius of disk structuring element
         
     Returns:
         Tuple of (trend, residual)
     """
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     selem = disk(size)
     
     if operation == 'opening':
-        trend = grey_opening(dem_filled, footprint=selem)
+        trend = grey_opening(field_filled, footprint=selem)
     elif operation == 'closing':
-        trend = grey_closing(dem_filled, footprint=selem)
+        trend = grey_closing(field_filled, footprint=selem)
     else:  # 'average'
-        opened = grey_opening(dem_filled, footprint=selem)
-        closed = grey_closing(dem_filled, footprint=selem)
+        opened = grey_opening(field_filled, footprint=selem)
+        closed = grey_closing(field_filled, footprint=selem)
         trend = (opened + closed) / 2
     
-    residual = dem_filled - trend
+    residual = field_filled - trend
     return trend, residual
 
 
 @_register('tophat', {'size': 20, 'mode': 'white'})
 def decompose_tophat(
-    dem: np.ndarray,
+    field: np.ndarray,
     size: int = 20,
     mode: str = 'white'
 ) -> Tuple[np.ndarray, np.ndarray]:
@@ -214,22 +214,22 @@ def decompose_tophat(
     Black top-hat: extracts dark features smaller than element (pits)
     
     Args:
-        dem: Input DEM array
+        field: Input 2D field array
         size: Radius of disk structuring element
         mode: 'white' or 'black'
         
     Returns:
         Tuple of (trend, residual)
     """
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     selem = disk(size)
     
     if mode == 'white':
-        residual = white_tophat(dem_filled, footprint=selem)
+        residual = white_tophat(field_filled, footprint=selem)
     else:
-        residual = black_tophat(dem_filled, footprint=selem)
+        residual = black_tophat(field_filled, footprint=selem)
     
-    trend = dem_filled - residual
+    trend = field_filled - residual
     return trend, residual
 
 
@@ -238,29 +238,29 @@ def decompose_tophat(
 # =============================================================================
 
 @_register('polynomial', {'degree': 2})
-def decompose_polynomial(dem: np.ndarray, degree: int = 2) -> Tuple[np.ndarray, np.ndarray]:
+def decompose_polynomial(field: np.ndarray, degree: int = 2) -> Tuple[np.ndarray, np.ndarray]:
     """
     Polynomial surface fitting for trend removal.
     
     Fits a polynomial surface and subtracts it to reveal local features.
     
     Args:
-        dem: Input DEM array
+        field: Input 2D field array
         degree: Polynomial degree (1, 2, or 3)
         
     Returns:
         Tuple of (trend, residual)
     """
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
-    rows, cols = dem_filled.shape
+    rows, cols = field_filled.shape
     x = np.arange(cols)
     y = np.arange(rows)
     X, Y = np.meshgrid(x, y)
     
     X_flat = X.flatten()
     Y_flat = Y.flatten()
-    Z_flat = dem_filled.flatten()
+    Z_flat = field_filled.flatten()
     
     # Build design matrix for 2D polynomial
     if degree == 1:
@@ -287,8 +287,8 @@ def decompose_polynomial(dem: np.ndarray, degree: int = 2) -> Tuple[np.ndarray, 
     coeffs, _, _, _ = np.linalg.lstsq(A, Z_flat, rcond=None)
     
     trend_flat = A @ coeffs
-    trend = trend_flat.reshape(dem_filled.shape)
-    residual = dem_filled - trend
+    trend = trend_flat.reshape(field_filled.shape)
+    residual = field_filled - trend
     
     return trend, residual
 

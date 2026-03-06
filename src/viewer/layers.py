@@ -70,7 +70,7 @@ def create_box_layer_data(
 
 def create_heatmap_layer(
     results: List[Tuple[int, float, Dict]],
-    dem_shape: Tuple[int, int],
+    field_shape: Tuple[int, int],
     patch_size: int,
     threshold: float
 ) -> np.ndarray:
@@ -79,14 +79,14 @@ def create_heatmap_layer(
     
     Args:
         results: List of (patch_id, distance, metadata) tuples
-        dem_shape: Shape of the DEM (height, width)
+        field_shape: Shape of the field (height, width)
         patch_size: Size of patches
         threshold: Maximum distance threshold
         
     Returns:
         Labels array where each patch has a unique ID for coloring
     """
-    labels = np.zeros(dem_shape, dtype=np.int32)
+    labels = np.zeros(field_shape, dtype=np.int32)
     
     if not results:
         return labels
@@ -111,8 +111,8 @@ def create_heatmap_layer(
         label_value = int(1 + similarity * 99)
         
         # Fill the patch region
-        y_end = min(y + ps, dem_shape[0])
-        x_end = min(x + ps, dem_shape[1])
+        y_end = min(y + ps, field_shape[0])
+        x_end = min(x + ps, field_shape[1])
         labels[y:y_end, x:x_end] = label_value
     
     return labels
@@ -120,7 +120,7 @@ def create_heatmap_layer(
 
 def create_fade_mask_layer(
     results: List[Tuple[int, float, Dict]],
-    dem_shape: Tuple[int, int],
+    field_shape: Tuple[int, int],
     patch_size: int
 ) -> np.ndarray:
     """
@@ -130,17 +130,17 @@ def create_fade_mask_layer(
     
     Args:
         results: List of (patch_id, distance, metadata) tuples
-        dem_shape: Shape of the DEM (height, width)
+        field_shape: Shape of the field (height, width)
         patch_size: Size of patches
         
     Returns:
         Float array with 0 for matching tiles, negative for non-matching
     """
     # Start with dark mask everywhere
-    mask = np.full(dem_shape, -0.5, dtype=np.float32)
+    mask = np.full(field_shape, -0.5, dtype=np.float32)
     
     if not results:
-        return np.zeros(dem_shape, dtype=np.float32)
+        return np.zeros(field_shape, dtype=np.float32)
     
     # Clear mask for matching tiles
     for pid, dist, meta in results:
@@ -148,8 +148,8 @@ def create_fade_mask_layer(
         x = meta.get('x_start', 0)
         ps = meta.get('patch_size', patch_size)
         
-        y_end = min(y + ps, dem_shape[0])
-        x_end = min(x + ps, dem_shape[1])
+        y_end = min(y + ps, field_shape[0])
+        x_end = min(x + ps, field_shape[1])
         mask[y:y_end, x:x_end] = 0.0
     
     return mask

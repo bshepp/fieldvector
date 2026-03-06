@@ -1,7 +1,7 @@
 """
 Main Napari Viewer Application
 
-TerrainViewer class that manages the napari viewer, layers, and interactions.
+FieldViewer class that manages the napari viewer, layers, and interactions.
 """
 
 import numpy as np
@@ -14,8 +14,8 @@ from napari.layers import Image, Shapes, Labels
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.utils.io import load_dem, get_dem_info
-from src.index import TerrainIndex
+from src.utils.io import load_field, get_field_info
+from src.index import FieldIndex
 from src.visualization import hillshade
 from src.viewer.layers import (
     create_box_layer_data,
@@ -25,31 +25,31 @@ from src.viewer.layers import (
 from src.viewer.widgets import create_control_widget
 
 
-class TerrainViewer:
+class FieldViewer:
     """
-    Interactive terrain similarity viewer using napari.
-    
+    Interactive field similarity viewer using napari.
+
     Provides three visualization modes:
     - Box overlay: Colored rectangles around similar tiles
     - Heatmap: Similarity scores as color intensity
     - Fade: Dim non-matching tiles
     """
-    
+
     def __init__(
         self,
-        dem: Optional[np.ndarray] = None,
-        index: Optional[TerrainIndex] = None,
+        field_data: Optional[np.ndarray] = None,
+        index: Optional[FieldIndex] = None,
         patch_size: int = 64
     ):
         """
-        Initialize the terrain viewer.
-        
+        Initialize the field viewer.
+
         Args:
-            dem: 2D elevation array
-            index: Pre-built terrain index
-            patch_size: Size of terrain patches
+            field_data: 2D field data array
+            index: Pre-built field index
+            patch_size: Size of field patches
         """
-        self.dem = dem
+        self.field_data = field_data
         self.index = index
         self.patch_size = patch_size
         
@@ -71,10 +71,10 @@ class TerrainViewer:
         self.heatmap_layer: Optional[Labels] = None
         self.fade_layer: Optional[Image] = None
         
-    def load_dem(self, path: str) -> None:
-        """Load a DEM from file."""
-        self.dem = load_dem(path)
-        self.dem_info = get_dem_info(self.dem)
+    def load_field_data(self, path: str) -> None:
+        """Load field data from file."""
+        self.field_data = load_field(path)
+        self.field_info = get_field_info(self.field_data)
         
         # Infer patch size from index if available
         if self.index is not None:
@@ -83,23 +83,23 @@ class TerrainViewer:
     
     def load_index(self, path: str) -> None:
         """Load an index from file."""
-        self.index = TerrainIndex.load(path)
+        self.index = FieldIndex.load(path)
         
         # Try to get patch size from metadata
         sample_meta = next(iter(self.index.metadata.values()), {})
         self.patch_size = sample_meta.get('patch_size', 64)
         
-        # Try to load source DEM if referenced
-        dem_path = sample_meta.get('dem_path')
-        if dem_path and Path(dem_path).exists() and self.dem is None:
-            self.load_dem(dem_path)
+        # Try to load source field data if referenced
+        field_path = sample_meta.get('field_path') or sample_meta.get('dem_path')
+        if field_path and Path(field_path).exists() and self.field_data is None:
+            self.load_field_data(field_path)
     
     def launch(self) -> napari.Viewer:
         """Launch the napari viewer."""
-        self.viewer = napari.Viewer(title="TerraVector - Terrain Similarity")
+        self.viewer = napari.Viewer(title="FieldVector - Field Similarity")
         
-        # Add hillshade layer if DEM is loaded
-        if self.dem is not None:
+        # Add hillshade layer if field data is loaded
+        if self.field_data is not None:
             self._add_hillshade_layer()
         
         # Add empty overlay layers
@@ -120,7 +120,7 @@ class TerrainViewer:
     
     def _add_hillshade_layer(self) -> None:
         """Add the hillshade base layer."""
-        hs = hillshade(self.dem)
+        hs = hillshade(self.field_data)
         self.hillshade_layer = self.viewer.add_image(
             hs,
             name="Terrain",
@@ -141,8 +141,8 @@ class TerrainViewer:
         )
         
         # Heatmap overlay (labels layer for coloring tiles)
-        if self.dem is not None:
-            empty_labels = np.zeros(self.dem.shape, dtype=np.int32)
+        if self.field_data is not None:
+            empty_labels = np.zeros(self.field_data.shape, dtype=np.int32)
             self.heatmap_layer = self.viewer.add_labels(
                 empty_labels,
                 name="Similarity Heatmap",
@@ -151,8 +151,8 @@ class TerrainViewer:
             )
         
         # Fade mask (image layer with dark overlay)
-        if self.dem is not None:
-            empty_mask = np.zeros(self.dem.shape, dtype=np.float32)
+        if self.field_data is not None:
+            empty_mask = np.zeros(self.field_data.shape, dtype=np.float32)
             self.fade_layer = self.viewer.add_image(
                 empty_mask,
                 name="Fade Mask",
@@ -207,7 +207,7 @@ class TerrainViewer:
     
     def update_overlays(self) -> None:
         """Update all overlay layers based on current results."""
-        if not self.results or self.dem is None:
+        if not self.results or self.field_data is None:
             return
         
         # Filter by threshold
@@ -228,7 +228,7 @@ class TerrainViewer:
         if self.heatmap_layer is not None:
             heatmap = create_heatmap_layer(
                 filtered,
-                self.dem.shape,
+                self.field_data.shape,
                 self.patch_size,
                 self.threshold
             )
@@ -238,7 +238,7 @@ class TerrainViewer:
         if self.fade_layer is not None:
             fade = create_fade_mask_layer(
                 filtered,
-                self.dem.shape,
+                self.field_data.shape,
                 self.patch_size
             )
             self.fade_layer.data = fade
@@ -280,31 +280,35 @@ class TerrainViewer:
 
 
 def launch_viewer(
-    dem_path: Optional[str] = None,
+    field_path: Optional[str] = None,
     index_path: Optional[str] = None,
     patch_size: int = 64
-) -> TerrainViewer:
+) -> 'FieldViewer':
     """
-    Launch the terrain viewer.
-    
+    Launch the field viewer.
+
     Args:
-        dem_path: Path to DEM file (.npy or .tif)
+        field_path: Path to field data file (.npy or .tif)
         index_path: Path to index file (.idx)
         patch_size: Patch size (used if not in index metadata)
-        
+
     Returns:
-        TerrainViewer instance
+        FieldViewer instance
     """
-    viewer = TerrainViewer(patch_size=patch_size)
-    
+    viewer = FieldViewer(patch_size=patch_size)
+
     if index_path:
         viewer.load_index(index_path)
-    
-    if dem_path:
-        viewer.load_dem(dem_path)
+
+    if field_path:
+        viewer.load_field_data(field_path)
     
     viewer.launch()
     viewer.run()
-    
+
     return viewer
+
+
+# Legacy alias
+TerrainViewer = FieldViewer
 

@@ -2,7 +2,7 @@
 Upsampling Method Registry
 
 Provides a decorator-based registration system for upsampling methods.
-Each method should take a DEM and scale factor, return upsampled DEM.
+Each method should take a field and scale factor, return upsampled field.
 
 Ported from DIVERGE/RESIDUALS project.
 """
@@ -49,8 +49,8 @@ def register_upsampling(
             preserves='smooth curves',
             introduces='slight ringing at edges'
         )
-        def upsample_bicubic(dem, scale=2):
-            return zoom(dem, scale, order=3)
+        def upsample_bicubic(field, scale=2):
+            return zoom(field, scale, order=3)
     """
     def decorator(func: Callable) -> Callable:
         method = UpsamplingMethod(
@@ -83,21 +83,21 @@ def list_upsamplings() -> List[str]:
 
 def run_upsampling(
     name: str,
-    dem: np.ndarray,
+    field: np.ndarray,
     scale: int = 2,
     params: Optional[Dict[str, Any]] = None
 ) -> np.ndarray:
     """
-    Run an upsampling method on a DEM.
-    
+    Run an upsampling method on a 2D field.
+
     Args:
         name: Method name
-        dem: Input DEM array
+        field: Input field array
         scale: Upsampling scale factor
         params: Optional parameter overrides
-        
+
     Returns:
-        Upsampled DEM array
+        Upsampled field array
     """
     method = get_upsampling(name)
     
@@ -107,7 +107,7 @@ def run_upsampling(
     if params:
         run_params.update(params)
     
-    return method.func(dem, **run_params)
+    return method.func(field, **run_params)
 
 
 def get_all_methods_info() -> Dict[str, Dict[str, Any]]:

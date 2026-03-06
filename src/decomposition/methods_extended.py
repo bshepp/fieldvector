@@ -31,14 +31,14 @@ from .registry import register_decomposition
     destroys='features perpendicular to low-sigma axis'
 )
 def decompose_gaussian_anisotropic(
-    dem: np.ndarray,
+    field: np.ndarray,
     sigma_x: float = 10,
     sigma_y: float = 10
 ) -> tuple:
     """Anisotropic Gaussian filtering with different X/Y smoothing."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
-    trend = gaussian_filter(dem_filled, sigma=(sigma_y, sigma_x))
-    residual = dem_filled - trend
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
+    trend = gaussian_filter(field_filled, sigma=(sigma_y, sigma_x))
+    residual = field_filled - trend
     return trend, residual
 
 
@@ -50,11 +50,11 @@ def decompose_gaussian_anisotropic(
     preserves='sharp edges, step discontinuities',
     destroys='salt-and-pepper noise, thin lines'
 )
-def decompose_median(dem: np.ndarray, size: int = 5) -> tuple:
+def decompose_median(field: np.ndarray, size: int = 5) -> tuple:
     """Median filter decomposition - edge-preserving, removes impulse noise."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
-    trend = median_filter(dem_filled, size=size)
-    residual = dem_filled - trend
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
+    trend = median_filter(field_filled, size=size)
+    residual = field_filled - trend
     return trend, residual
 
 
@@ -66,11 +66,11 @@ def decompose_median(dem: np.ndarray, size: int = 5) -> tuple:
     preserves='average local elevation',
     destroys='all local variation equally'
 )
-def decompose_uniform(dem: np.ndarray, size: int = 10) -> tuple:
+def decompose_uniform(field: np.ndarray, size: int = 10) -> tuple:
     """Uniform (box) filter decomposition - simple averaging."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
-    trend = uniform_filter(dem_filled, size=size)
-    residual = dem_filled - trend
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
+    trend = uniform_filter(field_filled, size=size)
+    residual = field_filled - trend
     return trend, residual
 
 
@@ -87,18 +87,18 @@ def decompose_uniform(dem: np.ndarray, size: int = 10) -> tuple:
     destroys='very small and very large features'
 )
 def decompose_dog(
-    dem: np.ndarray,
+    field: np.ndarray,
     sigma_low: float = 2,
     sigma_high: float = 10
 ) -> tuple:
     """Difference of Gaussians band-pass filtering."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
     if sigma_high <= sigma_low:
         sigma_high = sigma_low * 2
     
-    residual = difference_of_gaussians(dem_filled, sigma_low, sigma_high)
-    trend = dem_filled - residual
+    residual = difference_of_gaussians(field_filled, sigma_low, sigma_high)
+    trend = field_filled - residual
     return trend, residual
 
 
@@ -110,14 +110,14 @@ def decompose_dog(
     preserves='blob-like features at specified scale',
     destroys='linear features, edges, flat regions'
 )
-def decompose_log(dem: np.ndarray, sigma: float = 5) -> tuple:
+def decompose_log(field: np.ndarray, sigma: float = 5) -> tuple:
     """Laplacian of Gaussian (LoG) - detects blob-like features."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
-    smoothed = gaussian_filter(dem_filled, sigma=sigma)
+    smoothed = gaussian_filter(field_filled, sigma=sigma)
     residual = laplace(smoothed) * (sigma ** 2)
     
-    trend = dem_filled - residual
+    trend = field_filled - residual
     return trend, residual
 
 
@@ -134,24 +134,24 @@ def decompose_log(dem: np.ndarray, sigma: float = 5) -> tuple:
     destroys='features smaller than element, circular features'
 )
 def decompose_morphological_square(
-    dem: np.ndarray,
+    field: np.ndarray,
     operation: str = 'opening',
     size: int = 10
 ) -> tuple:
     """Morphological filtering with square structuring element."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     selem = square(size)
     
     if operation == 'opening':
-        trend = grey_opening(dem_filled, footprint=selem)
+        trend = grey_opening(field_filled, footprint=selem)
     elif operation == 'closing':
-        trend = grey_closing(dem_filled, footprint=selem)
+        trend = grey_closing(field_filled, footprint=selem)
     else:
-        opened = grey_opening(dem_filled, footprint=selem)
-        closed = grey_closing(dem_filled, footprint=selem)
+        opened = grey_opening(field_filled, footprint=selem)
+        closed = grey_closing(field_filled, footprint=selem)
         trend = (opened + closed) / 2
     
-    residual = dem_filled - trend
+    residual = field_filled - trend
     return trend, residual
 
 
@@ -164,24 +164,24 @@ def decompose_morphological_square(
     destroys='features not matching diamond geometry'
 )
 def decompose_morphological_diamond(
-    dem: np.ndarray,
+    field: np.ndarray,
     operation: str = 'opening',
     radius: int = 10
 ) -> tuple:
     """Morphological filtering with diamond structuring element."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     selem = diamond(radius)
     
     if operation == 'opening':
-        trend = grey_opening(dem_filled, footprint=selem)
+        trend = grey_opening(field_filled, footprint=selem)
     elif operation == 'closing':
-        trend = grey_closing(dem_filled, footprint=selem)
+        trend = grey_closing(field_filled, footprint=selem)
     else:
-        opened = grey_opening(dem_filled, footprint=selem)
-        closed = grey_closing(dem_filled, footprint=selem)
+        opened = grey_opening(field_filled, footprint=selem)
+        closed = grey_closing(field_filled, footprint=selem)
         trend = (opened + closed) / 2
     
-    residual = dem_filled - trend
+    residual = field_filled - trend
     return trend, residual
 
 
@@ -194,12 +194,12 @@ def decompose_morphological_diamond(
     destroys='flat regions, gradual slopes'
 )
 def decompose_morphological_gradient(
-    dem: np.ndarray,
+    field: np.ndarray,
     size: int = 5,
     shape: str = 'disk'
 ) -> tuple:
     """Morphological gradient = dilation - erosion. Highlights edges."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
     if shape == 'disk':
         selem = disk(size)
@@ -208,11 +208,11 @@ def decompose_morphological_gradient(
     else:
         selem = diamond(size)
     
-    dilated = grey_dilation(dem_filled, footprint=selem)
-    eroded = grey_erosion(dem_filled, footprint=selem)
+    dilated = grey_dilation(field_filled, footprint=selem)
+    eroded = grey_erosion(field_filled, footprint=selem)
     
     residual = dilated - eroded
-    trend = dem_filled - residual
+    trend = field_filled - residual
     
     return trend, residual
 
@@ -225,18 +225,18 @@ def decompose_morphological_gradient(
     preserves='both bright and dark small features',
     destroys='large-scale variation'
 )
-def decompose_tophat_combined(dem: np.ndarray, size: int = 20) -> tuple:
+def decompose_tophat_combined(field: np.ndarray, size: int = 20) -> tuple:
     """Combined white + black top-hat transform."""
     from scipy.ndimage import white_tophat, black_tophat
     
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     selem = disk(size)
     
-    white_th = white_tophat(dem_filled, footprint=selem)
-    black_th = black_tophat(dem_filled, footprint=selem)
+    white_th = white_tophat(field_filled, footprint=selem)
+    black_th = black_tophat(field_filled, footprint=selem)
     
     residual = white_th - black_th
-    trend = dem_filled - residual
+    trend = field_filled - residual
     
     return trend, residual
 
@@ -254,15 +254,15 @@ def decompose_tophat_combined(dem: np.ndarray, size: int = 20) -> tuple:
     destroys='noise, texture below threshold'
 )
 def decompose_anisotropic_diffusion(
-    dem: np.ndarray,
+    field: np.ndarray,
     iterations: int = 10,
     kappa: float = 50,
     gamma: float = 0.1
 ) -> tuple:
     """Perona-Malik anisotropic diffusion - iterative edge-preserving smoothing."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
-    img = dem_filled.copy().astype(np.float64)
+    img = field_filled.copy().astype(np.float64)
     
     for _ in range(iterations):
         nabla_n = np.roll(img, -1, axis=0) - img
@@ -278,7 +278,7 @@ def decompose_anisotropic_diffusion(
         img += gamma * (c_n * nabla_n + c_s * nabla_s + c_e * nabla_e + c_w * nabla_w)
     
     trend = img
-    residual = dem_filled - trend
+    residual = field_filled - trend
     
     return trend, residual
 
@@ -292,21 +292,21 @@ def decompose_anisotropic_diffusion(
     destroys='texture not aligned with edges'
 )
 def decompose_guided(
-    dem: np.ndarray,
+    field: np.ndarray,
     radius: int = 8,
     eps: float = 0.01
 ) -> tuple:
     """Guided filter decomposition - edge-aware smoothing."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
-    dem_min, dem_max = dem_filled.min(), dem_filled.max()
-    dem_range = dem_max - dem_min
-    if dem_range == 0:
-        dem_range = 1
-    dem_norm = (dem_filled - dem_min) / dem_range
+    field_min, field_max = field_filled.min(), field_filled.max()
+    field_range = field_max - field_min
+    if field_range == 0:
+        field_range = 1
+    field_norm = (field_filled - field_min) / field_range
     
-    I = dem_norm
-    p = dem_norm
+    I = field_norm
+    p = field_norm
     
     mean_I = uniform_filter(I, size=2*radius+1)
     mean_p = uniform_filter(p, size=2*radius+1)
@@ -324,8 +324,8 @@ def decompose_guided(
     
     q = mean_a * I + mean_b
     
-    trend = q * dem_range + dem_min
-    residual = dem_filled - trend
+    trend = q * field_range + field_min
+    residual = field_filled - trend
     
     return trend, residual
 
@@ -342,9 +342,9 @@ def decompose_guided(
     preserves='features smaller than ball radius',
     destroys='background curvature, large-scale variation'
 )
-def decompose_rolling_ball(dem: np.ndarray, radius: int = 50) -> tuple:
+def decompose_rolling_ball(field: np.ndarray, radius: int = 50) -> tuple:
     """Rolling ball background subtraction."""
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
     size = 2 * radius + 1
     y, x = np.ogrid[:size, :size]
@@ -358,10 +358,10 @@ def decompose_rolling_ball(dem: np.ndarray, radius: int = 50) -> tuple:
     )
     ball = ball.max() - ball
     
-    eroded = grey_erosion(dem_filled, footprint=ball > 0, structure=ball)
+    eroded = grey_erosion(field_filled, footprint=ball > 0, structure=ball)
     trend = grey_dilation(eroded, footprint=ball > 0, structure=ball)
     
-    residual = dem_filled - trend
+    residual = field_filled - trend
     
     return trend, residual
 
@@ -379,16 +379,16 @@ def decompose_rolling_ball(dem: np.ndarray, radius: int = 50) -> tuple:
     destroys='high-frequency detail'
 )
 def decompose_wavelet_biorthogonal(
-    dem: np.ndarray,
+    field: np.ndarray,
     wavelet: str = 'bior3.5',
     level: int = 3
 ) -> tuple:
     """Biorthogonal wavelet decomposition - symmetric filters, linear phase."""
     import pywt
     
-    dem_filled = np.nan_to_num(dem, nan=float(np.nanmean(dem)))
+    field_filled = np.nan_to_num(field, nan=float(np.nanmean(field)))
     
-    coeffs = pywt.wavedec2(dem_filled, wavelet, level=level)
+    coeffs = pywt.wavedec2(field_filled, wavelet, level=level)
     
     trend_coeffs = [coeffs[0]] + [
         tuple(np.zeros_like(d) for d in detail) 
@@ -399,8 +399,8 @@ def decompose_wavelet_biorthogonal(
     trend = pywt.waverec2(trend_coeffs, wavelet)
     residual = pywt.waverec2(residual_coeffs, wavelet)
     
-    trend = trend[:dem.shape[0], :dem.shape[1]]
-    residual = residual[:dem.shape[0], :dem.shape[1]]
+    trend = trend[:field.shape[0], :field.shape[1]]
+    residual = residual[:field.shape[0], :field.shape[1]]
     
     return trend, residual
 

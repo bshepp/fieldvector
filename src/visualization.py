@@ -1,7 +1,7 @@
 """
 Visualization Module
 
-Display terrain patches and similarity results as image grids.
+Display field patches and similarity results as image grids.
 """
 
 import numpy as np
@@ -11,27 +11,27 @@ from pathlib import Path
 from typing import List, Tuple, Dict, Any, Optional
 
 
-def hillshade(dem: np.ndarray, azimuth: float = 315, altitude: float = 45) -> np.ndarray:
+def hillshade(field: np.ndarray, azimuth: float = 315, altitude: float = 45) -> np.ndarray:
     """
-    Generate hillshade from DEM.
-    
+    Generate hillshade from a 2D field.
+
     Args:
-        dem: 2D elevation array
+        field: 2D array of values
         azimuth: Light source azimuth in degrees
         altitude: Light source altitude in degrees
-        
+
     Returns:
         Hillshaded array (0-1 range)
     """
     ls = LightSource(azdeg=azimuth, altdeg=altitude)
-    return ls.hillshade(dem, vert_exag=1)
+    return ls.hillshade(field, vert_exag=1)
 
 
 def visualize_patches(
     patches: List[np.ndarray],
     labels: Optional[List[str]] = None,
     distances: Optional[List[float]] = None,
-    title: str = "Terrain Patches",
+    title: str = "Field Patches",
     output_path: Optional[str] = None,
     use_hillshade: bool = True,
     max_cols: int = 5,
@@ -193,7 +193,7 @@ def visualize_query_results(
         if label_parts:
             ax.set_title(" ".join(label_parts), fontsize=8)
     
-    plt.suptitle("Similar Terrain Patches", fontsize=12, fontweight='bold', y=0.98)
+    plt.suptitle("Similar Field Patches", fontsize=12, fontweight='bold', y=0.98)
     
     if output_path:
         plt.savefig(output_path, dpi=150, bbox_inches='tight')
@@ -204,34 +204,38 @@ def visualize_query_results(
     plt.close()
 
 
-def extract_patch_from_dem(
-    dem: np.ndarray,
+def extract_patch_from_field(
+    field: np.ndarray,
     y_start: int,
     x_start: int,
     patch_size: int
 ) -> np.ndarray:
     """
-    Extract a patch from a DEM given coordinates.
-    
+    Extract a patch from a 2D field given coordinates.
+
     Args:
-        dem: Full DEM array
+        field: Full 2D field array
         y_start: Y start coordinate
         x_start: X start coordinate
         patch_size: Size of patch
-        
+
     Returns:
         Extracted patch
     """
-    y_end = min(y_start + patch_size, dem.shape[0])
-    x_end = min(x_start + patch_size, dem.shape[1])
-    
-    patch = dem[y_start:y_end, x_start:x_end]
-    
+    y_end = min(y_start + patch_size, field.shape[0])
+    x_end = min(x_start + patch_size, field.shape[1])
+
+    patch = field[y_start:y_end, x_start:x_end]
+
     # Pad if necessary
     if patch.shape != (patch_size, patch_size):
         padded = np.full((patch_size, patch_size), np.nanmean(patch))
         padded[:patch.shape[0], :patch.shape[1]] = patch
         patch = padded
-    
+
     return patch
+
+
+# Backwards-compat alias
+extract_patch_from_dem = extract_patch_from_field
 

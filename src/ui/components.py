@@ -16,17 +16,17 @@ from src.visualization import hillshade
 
 
 def create_hillshade_image(
-    dem: np.ndarray,
+    field_data: np.ndarray,
     patch_grid: bool = False,
     patch_size: int = 64,
     highlight_patch: Optional[int] = None,
     metadata: Optional[Dict[int, Dict]] = None
 ) -> np.ndarray:
     """
-    Create a hillshade visualization of a DEM.
-    
+    Create a hillshade visualization of a 2D field.
+
     Args:
-        dem: 2D elevation array
+        field_data: 2D field array
         patch_grid: Overlay patch grid lines
         patch_size: Size of patches for grid
         highlight_patch: Patch ID to highlight
@@ -36,7 +36,7 @@ def create_hillshade_image(
         RGB image as uint8 array
     """
     # Generate hillshade
-    hs = hillshade(dem)
+    hs = hillshade(field_data)
     
     # Convert to RGB
     rgb = np.stack([hs, hs, hs], axis=-1)
@@ -117,7 +117,7 @@ def draw_highlight_box(
 
 
 def create_results_gallery(
-    dem: np.ndarray,
+    field_data: np.ndarray,
     results: List[Tuple[int, float, Dict]],
     patch_size: int,
     query_id: Optional[int] = None,
@@ -127,7 +127,7 @@ def create_results_gallery(
     Create gallery images for query results.
     
     Args:
-        dem: Source DEM
+        field_data: Source 2D field
         results: List of (patch_id, distance, metadata) tuples
         patch_size: Size of patches
         query_id: ID of query patch (to show first)
@@ -140,7 +140,7 @@ def create_results_gallery(
     
     # Add query patch first if provided
     if query_id is not None and query_meta is not None:
-        patch_img = extract_patch_image(dem, query_meta, patch_size)
+        patch_img = extract_patch_image(field_data,query_meta, patch_size)
         gallery.append((patch_img, f"Query #{query_id}"))
     
     # Add result patches
@@ -149,7 +149,7 @@ def create_results_gallery(
         if query_id is not None and pid == query_id:
             continue
         
-        patch_img = extract_patch_image(dem, meta, patch_size)
+        patch_img = extract_patch_image(field_data,meta, patch_size)
         caption = f"#{pid} (d={dist:.3f})"
         gallery.append((patch_img, caption))
     
@@ -157,18 +157,18 @@ def create_results_gallery(
 
 
 def extract_patch_image(
-    dem: np.ndarray,
+    field_data: np.ndarray,
     meta: Dict[str, Any],
     patch_size: int
 ) -> np.ndarray:
-    """Extract a patch from DEM and convert to hillshade image."""
+    """Extract a patch from a 2D field and convert to hillshade image."""
     y, x = meta['y_start'], meta['x_start']
     ps = meta.get('patch_size', patch_size)
     
-    y_end = min(y + ps, dem.shape[0])
-    x_end = min(x + ps, dem.shape[1])
+    y_end = min(y + ps, field_data.shape[0])
+    x_end = min(x + ps, field_data.shape[1])
     
-    patch = dem[y:y_end, x:x_end]
+    patch = field_data[y:y_end, x:x_end]
     
     # Pad if necessary
     if patch.shape != (ps, ps):
@@ -185,16 +185,16 @@ def extract_patch_image(
 
 
 def format_status(
-    dem_info: Optional[Dict] = None,
+    field_info: Optional[Dict] = None,
     index_stats: Optional[Dict] = None,
     message: str = ""
 ) -> str:
     """Format status string for display."""
     parts = []
     
-    if dem_info:
-        shape = dem_info.get('shape', (0, 0))
-        parts.append(f"DEM: {shape[0]}×{shape[1]}")
+    if field_info:
+        shape = field_info.get('shape', (0, 0))
+        parts.append(f"Field: {shape[0]}x{shape[1]}")
     
     if index_stats:
         parts.append(f"Patches: {index_stats.get('n_patches', 0)}")
@@ -211,7 +211,7 @@ def format_status(
 def create_placeholder_image(
     width: int = 512,
     height: int = 512,
-    text: str = "Load a DEM to begin"
+    text: str = "Load a field to begin"
 ) -> np.ndarray:
     """Create a placeholder image with text."""
     # Dark background
@@ -239,34 +239,31 @@ def create_placeholder_image(
 
 def coords_from_click(
     evt_data: Dict,
-    dem_shape: Tuple[int, int],
+    field_shape: Tuple[int, int],
     display_size: Tuple[int, int]
 ) -> Tuple[int, int]:
     """
-    Convert click coordinates from display space to DEM space.
-    
+    Convert click coordinates from display space to field space.
+
     Args:
         evt_data: Gradio event data with x, y coordinates
-        dem_shape: (height, width) of DEM
+        field_shape: (height, width) of field
         display_size: (height, width) of displayed image
-        
+
     Returns:
-        (y, x) in DEM coordinates
+        (y, x) in field coordinates
     """
-    # Get click coordinates
     click_x = evt_data.get('x', 0)
     click_y = evt_data.get('y', 0)
-    
-    # Scale to DEM coordinates
-    scale_y = dem_shape[0] / display_size[0]
-    scale_x = dem_shape[1] / display_size[1]
-    
-    dem_y = int(click_y * scale_y)
-    dem_x = int(click_x * scale_x)
-    
-    # Clamp to valid range
-    dem_y = max(0, min(dem_y, dem_shape[0] - 1))
-    dem_x = max(0, min(dem_x, dem_shape[1] - 1))
-    
-    return dem_y, dem_x
+
+    scale_y = field_shape[0] / display_size[0]
+    scale_x = field_shape[1] / display_size[1]
+
+    field_y = int(click_y * scale_y)
+    field_x = int(click_x * scale_x)
+
+    field_y = max(0, min(field_y, field_shape[0] - 1))
+    field_x = max(0, min(field_x, field_shape[1] - 1))
+
+    return field_y, field_x
 

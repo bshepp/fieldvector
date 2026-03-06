@@ -1,7 +1,7 @@
 """
-DEM Tiling Module
+Field Tiling Module
 
-Divides DEMs into patches for embedding and similarity search.
+Divides 2D scalar fields into patches for embedding and similarity search.
 """
 
 import numpy as np
@@ -11,33 +11,33 @@ from dataclasses import dataclass
 
 @dataclass
 class Patch:
-    """A single terrain patch with metadata."""
+    """A single field patch with metadata."""
     id: int
     data: np.ndarray
     row: int  # Row index in patch grid
     col: int  # Column index in patch grid
-    y_start: int  # Pixel y coordinate in original DEM
-    x_start: int  # Pixel x coordinate in original DEM
-    
+    y_start: int  # Pixel y coordinate in original field
+    x_start: int  # Pixel x coordinate in original field
+
     @property
     def center(self) -> Tuple[int, int]:
-        """Center pixel coordinates in original DEM."""
+        """Center pixel coordinates in original field."""
         h, w = self.data.shape
         return (self.y_start + h // 2, self.x_start + w // 2)
 
 
-def tile_dem(
-    dem: np.ndarray,
+def tile_field(
+    field: np.ndarray,
     patch_size: int = 64,
     overlap: int = 0,
     min_valid_fraction: float = 0.8,
     pad_partial: bool = True
 ) -> List[Patch]:
     """
-    Divide a DEM into patches.
-    
+    Divide a 2D field into patches.
+
     Args:
-        dem: 2D numpy array of elevation values
+        field: 2D numpy array of field values
         patch_size: Size of each patch (square)
         overlap: Number of pixels to overlap between patches
         min_valid_fraction: Minimum fraction of non-NaN pixels required
@@ -46,7 +46,7 @@ def tile_dem(
     Returns:
         List of Patch objects
     """
-    height, width = dem.shape
+    height, width = field.shape
     stride = patch_size - overlap
     
     patches = []
@@ -72,7 +72,7 @@ def tile_dem(
             x_end = min(x_start + patch_size, width)
             
             # Extract patch
-            patch_data = dem[y_start:y_end, x_start:x_end]
+            patch_data = field[y_start:y_end, x_start:x_end]
             
             # Check validity (non-NaN fraction)
             valid_fraction = 1.0 - (np.isnan(patch_data).sum() / patch_data.size)
@@ -156,18 +156,18 @@ def reconstruct_from_patches(
     overlap: int = 0
 ) -> np.ndarray:
     """
-    Reconstruct DEM from patches (for verification).
-    
+    Reconstruct field from patches (for verification).
+
     Uses averaging where patches overlap.
-    
+
     Args:
         patches: List of Patch objects
-        original_shape: Shape of original DEM
+        original_shape: Shape of original field
         patch_size: Size of patches
         overlap: Overlap between patches
         
     Returns:
-        Reconstructed DEM array
+        Reconstructed field array
     """
     result = np.zeros(original_shape)
     count = np.zeros(original_shape)
@@ -190,7 +190,7 @@ def reconstruct_from_patches(
 
 
 def get_tiling_info(
-    dem_shape: Tuple[int, int],
+    field_shape: Tuple[int, int],
     patch_size: int,
     overlap: int = 0
 ) -> Dict[str, Any]:
@@ -198,14 +198,14 @@ def get_tiling_info(
     Get information about tiling configuration.
     
     Args:
-        dem_shape: Shape of DEM (height, width)
+        field_shape: Shape of field (height, width)
         patch_size: Size of patches
         overlap: Overlap between patches
         
     Returns:
         Dictionary with tiling statistics
     """
-    height, width = dem_shape
+    height, width = field_shape
     stride = patch_size - overlap
     
     n_rows = (height - overlap) // stride
@@ -218,7 +218,7 @@ def get_tiling_info(
         n_cols += 1
     
     return {
-        'dem_shape': dem_shape,
+        'field_shape': field_shape,
         'patch_size': patch_size,
         'overlap': overlap,
         'stride': stride,
@@ -227,4 +227,8 @@ def get_tiling_info(
         'total_patches': n_rows * n_cols,
         'coverage': (n_rows * n_cols * patch_size * patch_size) / (height * width)
     }
+
+
+# Backwards-compat alias
+tile_dem = tile_field
 
