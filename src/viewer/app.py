@@ -13,7 +13,7 @@ from napari.layers import Image, Shapes, Labels
 
 from src.utils.io import load_field, get_field_info
 from src.index import FieldIndex
-from src.visualization import hillshade
+from src.visualization.renderers import render_field
 from src.viewer.layers import (
     create_box_layer_data,
     create_heatmap_layer,
@@ -116,12 +116,12 @@ class FieldViewer:
         return self.viewer
     
     def _add_hillshade_layer(self) -> None:
-        """Add the hillshade base layer."""
-        hs = hillshade(self.field_data)
+        """Add the base field visualization layer."""
+        rgb = render_field(self.field_data, mode='auto')
         self.hillshade_layer = self.viewer.add_image(
-            hs,
-            name="Terrain",
-            colormap="gray",
+            rgb,
+            name="Field",
+            rgb=True,
             blending="translucent"
         )
     

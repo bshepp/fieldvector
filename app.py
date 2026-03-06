@@ -3,18 +3,18 @@
 
 import gradio as gr
 from src.ui.state import AppState
-from src.ui.components import create_hillshade_image, create_results_gallery
+from src.ui.components import create_field_image, create_hillshade_image, create_results_gallery
 from src.config import PRESETS
 
 state = AppState()
 
 
-def load_handler(path: str):
+def load_handler(path: str, render_mode: str = 'auto'):
     if not path:
         return None, "Enter a path"
     msg = state.load_field_file(path)
     if state.field_data is not None:
-        img = create_hillshade_image(state.field_data)
+        img = create_field_image(state.field_data, render_mode=render_mode)
         return img, msg
     return None, msg
 
@@ -48,6 +48,10 @@ def create_ui():
             with gr.Column(scale=1):
                 path_input = gr.Textbox(label="Field Path")
                 load_btn = gr.Button("Load")
+                render_mode = gr.Dropdown(
+                    ['auto', 'heatmap', 'diverging', 'hillshade', 'equalized'],
+                    value='auto', label="Render Mode"
+                )
                 preset = gr.Dropdown(list(PRESETS.keys()), value="default", label="Preset")
                 patch_size = gr.Slider(32, 256, value=64, step=32, label="Patch Size")
                 build_btn = gr.Button("Build Index")
@@ -59,7 +63,7 @@ def create_ui():
         
         gallery = gr.Gallery(label="Similar Patches", columns=4, height=300)
         
-        load_btn.click(load_handler, [path_input], [image_display, status])
+        load_btn.click(load_handler, [path_input, render_mode], [image_display, status])
         build_btn.click(build_handler, [preset, patch_size], [status])
         query_btn.click(query_handler, [query_id, k_results], [gallery, status])
     

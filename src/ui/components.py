@@ -8,49 +8,36 @@ import numpy as np
 from typing import Optional, List, Tuple, Dict, Any
 from PIL import Image, ImageDraw, ImageFont
 
-from src.visualization import hillshade
+from src.visualization.renderers import render_field
 
 
-def create_hillshade_image(
+def create_field_image(
     field_data: np.ndarray,
+    render_mode: str = 'auto',
+    colormap: Optional[str] = None,
     patch_grid: bool = False,
     patch_size: int = 64,
     highlight_patch: Optional[int] = None,
     metadata: Optional[Dict[int, Dict]] = None
 ) -> np.ndarray:
-    """
-    Create a hillshade visualization of a 2D field.
+    """Create a visualization of a 2D field."""
+    rgb = render_field(field_data, mode=render_mode, colormap=colormap)
 
-    Args:
-        field_data: 2D field array
-        patch_grid: Overlay patch grid lines
-        patch_size: Size of patches for grid
-        highlight_patch: Patch ID to highlight
-        metadata: Patch metadata for highlighting
-        
-    Returns:
-        RGB image as uint8 array
-    """
-    # Generate hillshade
-    hs = hillshade(field_data)
-    
-    # Convert to RGB
-    rgb = np.stack([hs, hs, hs], axis=-1)
-    rgb = (rgb * 255).astype(np.uint8)
-    
-    # Draw patch grid if requested
     if patch_grid:
         rgb = draw_patch_grid(rgb, patch_size)
-    
-    # Highlight specific patch
+
     if highlight_patch is not None and metadata is not None:
         if highlight_patch in metadata:
             meta = metadata[highlight_patch]
             y, x = meta['y_start'], meta['x_start']
             ps = meta.get('patch_size', patch_size)
             rgb = draw_highlight_box(rgb, y, x, ps, color=(255, 100, 50))
-    
+
     return rgb
+
+
+# Backwards compat alias
+create_hillshade_image = create_field_image
 
 
 def draw_patch_grid(
@@ -155,29 +142,26 @@ def create_results_gallery(
 def extract_patch_image(
     field_data: np.ndarray,
     meta: Dict[str, Any],
-    patch_size: int
+    patch_size: int,
+    render_mode: str = 'auto',
+    colormap: Optional[str] = None
 ) -> np.ndarray:
-    """Extract a patch from a 2D field and convert to hillshade image."""
+    """Extract a patch from a 2D field and render it."""
     y, x = meta['y_start'], meta['x_start']
     ps = meta.get('patch_size', patch_size)
-    
+
     y_end = min(y + ps, field_data.shape[0])
     x_end = min(x + ps, field_data.shape[1])
-    
+
     patch = field_data[y:y_end, x:x_end]
-    
+
     # Pad if necessary
     if patch.shape != (ps, ps):
         padded = np.full((ps, ps), np.nanmean(patch))
         padded[:patch.shape[0], :patch.shape[1]] = patch
         patch = padded
-    
-    # Convert to hillshade RGB
-    hs = hillshade(patch)
-    rgb = np.stack([hs, hs, hs], axis=-1)
-    rgb = (rgb * 255).astype(np.uint8)
-    
-    return rgb
+
+    return render_field(patch, mode=render_mode, colormap=colormap)
 
 
 def format_status(
