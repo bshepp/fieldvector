@@ -11,9 +11,6 @@ from typing import Optional, List, Tuple, Dict, Any
 import napari
 from napari.layers import Image, Shapes, Labels
 
-import sys
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
 from src.utils.io import load_field, get_field_info
 from src.index import FieldIndex
 from src.visualization import hillshade

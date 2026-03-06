@@ -10,9 +10,6 @@ from pathlib import Path
 from typing import Optional, Dict, Any, List, Tuple
 from dataclasses import dataclass, field
 
-import sys
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
 from src.utils.io import load_field, get_field_info
 from src.tiling import tile_field, patches_to_metadata, get_tiling_info, Patch
 from src.embedding import compute_embeddings_batch, compute_embeddings_batch_from_config
