@@ -20,7 +20,8 @@ FieldVector converts any 2D scalar field (temperature, pressure, density, etc.) 
 ```bash
 git clone https://github.com/bshepp/fieldvector.git
 cd fieldvector
-pip install -r requirements.txt
+pip install -e .                 # core library and the `fieldvector` command
+pip install -r requirements.txt  # or everything: web UI, desktop viewer, NetCDF and HDF5 support
 ```
 
 ## Quick Start
@@ -43,8 +44,9 @@ python app.py
 # Build index from 2D array
 python cli.py build field.npy --patch-size 64 --output field.idx
 
-# Build with gradient preset
-python cli.py build field.npy --config gradient --output grad.idx
+# Build with a preset (see below) or a YAML file
+python cli.py build field.npy --config fast --output fast.idx
+python cli.py build field.npy --config configs/gradient.yaml --output grad.idx
 
 # Query for similar patches
 python cli.py query field.idx --patch 42 --k 10
@@ -52,40 +54,29 @@ python cli.py query field.idx --patch 42 --k 10
 
 ## Signature Types
 
-### Statistical Features
-Patch-level statistics:
-- **Mean, variance, skewness, kurtosis**
-- **Min, max, range, median**
-- **Percentiles**
-
-### Gradient Features
-Spatial derivative analysis:
-- **Gradient magnitude statistics**
-- **Gradient direction histogram**
-- **Laplacian (curvature)**
-- **Divergence, curl (for vector fields)**
-
-### Spectral Features
-Frequency domain analysis:
-- **FFT power spectrum**
-- **Directional FFT**
-- **Dominant frequencies**
-
-### Decomposition Features
-Signal processing:
-- **Multi-scale decomposition**
-- **Wavelet features**
-- **Morphological filtering**
+| Family | What it measures | On by default |
+|--------|------------------|---------------|
+| Statistical | Mean, std, skewness, kurtosis, min, max, range, median, 10th and 90th percentiles | yes |
+| Gradient | Gradient magnitude, Laplacian, entropy of the gradient direction | yes |
+| Texture | Co-occurrence matrix (GLCM) and local binary pattern statistics | yes |
+| Structural | Structure tensor (anisotropy, coherence, orientation) and Gabor filter bank | yes |
+| Spectral | FFT power in three bands, spectral slope, peak frequency, spectral entropy | no |
+| Decomposition | Statistics of Gaussian and wavelet residuals | no |
+| Local complexity | Local variance, local entropy, lacunarity | no |
 
 ### Presets
 
-| Preset | Features | Use Case |
-|--------|----------|----------|
-| `default` | Statistical + Gradient | General purpose |
-| `statistical` | Full statistics | Distribution matching |
-| `gradient` | Gradient focus | Edge/flow patterns |
-| `spectral` | FFT features | Periodic patterns |
-| `hybrid` | All features | Maximum discrimination |
+| Preset | Dimensions | Families | Use case |
+|--------|-----------|----------|----------|
+| `default` | 29 | Statistical, gradient, texture, structural | General purpose |
+| `fast` | 8 | Statistical, gradient | Quick look, large fields |
+| `texture` | 30 | Texture, structural, local complexity | Surface patterns |
+| `spectral` | 15 | Statistical, spectral, structural, local complexity | Periodic patterns |
+| `full` | 54 | All | Maximum discrimination |
+
+The older names `statistical` and `gradient` (now `fast`) and `hybrid` (now `full`) still work and give a
+deprecation warning. A YAML file works in place of a preset name; see `configs/`. A family the file leaves out
+keeps its default from the first table.
 
 ## Supported Formats
 
@@ -96,7 +87,7 @@ Signal processing:
 
 ## Requirements
 
-- Python 3.8+
+- Python 3.10+
 - numpy, scipy, scikit-image
 - nmslib (HNSW implementation)
 - xarray, h5py, netCDF4 (optional, for format support)

@@ -55,7 +55,7 @@ pytest tests/test_embedding.py::TestComputeEmbedding::test_default_shape -v
 Nine feature families across six modules, each with a `compute_*_features(patch, feature_list)` → flat `np.float32` array interface:
 
 - **statistical.py** - Mean, std, skewness, kurtosis, percentiles, etc.
-- **gradient.py** - Gradient magnitude/direction, Laplacian, divergence, curl
+- **gradient.py** - Gradient magnitude, Laplacian, direction entropy
 - **spectral.py** - FFT power spectrum bands, spectral slope, peak frequency
 - **texture.py** - GLCM (contrast, homogeneity, energy, correlation, dissimilarity, entropy) + LBP (uniformity, entropy, variance, mean). Uses scikit-image.
 - **structural.py** - Structure tensor (anisotropy, coherence, orientation, corner response, edge strength, isotropy) + Gabor filter bank (mean/max energy, dominant orientation, frequency preference, orientation variance).
