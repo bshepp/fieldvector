@@ -1,5 +1,6 @@
 # Default Configuration for FieldVector
-# Statistical + Gradient features
+# Statistical + gradient features. Texture and structural features are on by default,
+# so this matches the `default` preset (29 dimensions).
 
 signature:
   statistical:

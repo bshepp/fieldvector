@@ -2,10 +2,11 @@
 
 import pytest
 import warnings
+from pathlib import Path
 from src.config import (
     SignatureConfig, StatisticalConfig, GradientConfig, SpectralConfig,
     DecompositionConfig, TextureConfig, StructuralConfig, LocalComplexityConfig,
-    get_default_config, get_preset, validate_config, parse_config, PRESETS
+    get_default_config, get_preset, load_config, validate_config, parse_config, PRESETS
 )
 
 
@@ -99,3 +100,22 @@ class TestValidation:
         )
         errors = validate_config(config)
         assert len(errors) > 0
+
+
+class TestShippedConfigFiles:
+    """The YAML files in configs/ describe the families named in their own header comments."""
+
+    @pytest.mark.parametrize("name, families", [
+        ("default", ['statistical', 'gradient', 'texture', 'structural']),
+        ("gradient", ['statistical', 'gradient']),
+        ("spectral", ['statistical', 'spectral']),
+    ])
+    def test_enabled_families(self, name, families):
+        path = Path(__file__).resolve().parent.parent / "configs" / f"{name}.yaml"
+        config = load_config(str(path))
+        assert validate_config(config) == []
+        assert config.get_enabled_types() == families
+
+    def test_default_file_matches_default_preset(self):
+        path = Path(__file__).resolve().parent.parent / "configs" / "default.yaml"
+        assert load_config(str(path)).to_dict() == get_preset("default").to_dict()

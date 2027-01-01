@@ -23,6 +23,12 @@ signature:
   
   decomposition:
     enabled: false
+  
+  texture:
+    enabled: false
+  
+  structural:
+    enabled: false
 
 normalize: true
 space: cosinesimil
