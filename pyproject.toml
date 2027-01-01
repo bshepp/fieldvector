@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68.0"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "fieldvector"
@@ -13,7 +13,7 @@ dependencies = [
     "scikit-image",
     "matplotlib",
     "nmslib",
-    "pywt",
+    "PyWavelets",
     "opencv-python",
     "pyyaml",
 ]
@@ -26,6 +26,9 @@ all = ["fieldvector[ui,viewer,dev]"]
 
 [project.scripts]
 fieldvector = "cli:main"
+
+[tool.setuptools]
+py-modules = ["cli"]
 
 [tool.setuptools.packages.find]
 include = ["src*"]
